@@ -124,7 +124,7 @@ Agent::Agent(const uint32_t &id, \
 	// Se modula la sigma según la cantidad de personas que tenga el edificio al inicio
 	if(this->inBuilding()){
 		//_responseTimeEngine.sigma *= log(_myEnv->getPatchAgent(this->getPatchAgentBuilding())->getBuildingPeopleInside());
-		_responseTime = 20000; // tiempo absurdamente alto==> nunca se van a mover
+		//_responseTime = 20000; // tiempo absurdamente alto==> nunca se van a mover
 	}
 	
 	

@@ -608,14 +608,16 @@ void PatchAgent::updateResponseTimeAgentsInBuilding(){
 	uint32_t anchoPasillos;
 	uint32_t anchoEscaleras;
 	uint32_t anchoEdificio;
+	double   lambda;
 
 
 	ocupacionInicial       = getBuildingCapacity();
 	agentesQueHanSalido    = this->getBuildingCapacity() - this->getBuildingPeopleInside();
 	tiempoRespuesta        = 60;
-	personasZonaSalida     = this->getNeighborsAgents().size();
+	personasZonaSalida     = agentesQueHanSalido + this->getNeighborsAgents().size();
 	personasInterior       = this->getBuildingPeopleInside();
 	ocupantesPanicoInicial = 0;
+	lambda                 = 0.9;
 
 	if(this->getBuildingName() == "Edificio1"){
 		numeroPisos    = 15;
@@ -651,7 +653,7 @@ void PatchAgent::updateResponseTimeAgentsInBuilding(){
 	options += std::to_string(anchoPasillos) + ",";
 	options += std::to_string(anchoEscaleras) + ",";
 	options += std::to_string(anchoEdificio) + ",";
-	options += std::to_string(_lambdaCurrent);
+	options += std::to_string(lambda);
 	options += "]]}";
 
 	std::string queryURL = oraculoServerURL + "/predict?" + options;
@@ -665,7 +667,7 @@ void PatchAgent::updateResponseTimeAgentsInBuilding(){
 	}
 
 	// lambda se calcula en base a una consulta al oráculo con argumentos
-	_lambdaPredict = response[0].get<double>();
+	_lambdaPredict = fabs(response[0].get<double>()) / 10.0;
 	*global::serverLog << this->getBuildingName() << ": lambda predict: " << _lambdaPredict << std::endl;
 
 	

@@ -639,7 +639,6 @@ Simulator::Simulator(const json &fsettings, const json& fzones, const std::strin
 
 			// Ciclo de creación dependiendo de la cantidad de agentes
 			// que deba tener cada edificio.
-
 			for(uint32_t person = 0; person < pAgent->getBuildingPeopleInside(); person++){
 				_env->addAgent(\
 					new Agent(id,\
@@ -657,6 +656,7 @@ Simulator::Simulator(const json &fsettings, const json& fzones, const std::strin
 				pAgent->addAgentInBuilding(id);
 				id++;
 			}
+			
 			
 		}
 
@@ -858,11 +858,33 @@ void Simulator::run()
 	timerSimAprox.start();
 	//std::cout << "Simulando... tick>0" << std::endl;
 
-	for(auto &fooZone : _env->getBuildingZones()) {
-		uint32_t idPatchAgentCentroid = fooZone.getPatchAgentCentroid();
-		PatchAgent* pAgent = _env->getPatchAgent(idPatchAgentCentroid);
-		double lambda = global::params.buildings.rateEvacuation;
-		pAgent->updateResponseTimeAgentsInBuilding(lambda);
+	enum time_evac_mode_t {
+		RAYLEIGHT,
+		RATE_CONST,
+		RATE_ORACLE
+	};
+
+	// ***********************************************************
+	// Configurar cómo se determina el tiempo de evacuación de los 
+	// agentes dentro de los edificios
+	// ***********************************************************
+	time_evac_mode_t time_mode = RATE_ORACLE;
+
+	if(time_mode != RAYLEIGHT){
+		for(auto &fooZone : _env->getBuildingZones()) {
+			uint32_t idPatchAgentCentroid = fooZone.getPatchAgentCentroid();
+			PatchAgent* pAgent = _env->getPatchAgent(idPatchAgentCentroid);
+			
+			if(time_mode == RATE_CONST){
+				// caso lambda constante
+				double lambda = global::params.buildings.rateEvacuation;
+				pAgent->updateResponseTimeAgentsInBuilding(lambda);
+			}
+			else if(time_mode == RATE_ORACLE){
+				// caso lambda consultado al oraculo
+				pAgent->updateResponseTimeAgentsInBuilding();
+			}
+		}
 	}
 
 	for(global::currTimeSim = 1; global::currTimeSim <= _duration; global::currTimeSim++) {
@@ -917,18 +939,23 @@ void Simulator::run()
 		if(_statsOut && ((global::currTimeSim % _statsInterval) == 0)) {
 			_env->updateLogsStats();
 
-			for(auto &fooZone : _env->getBuildingZones()) {
-				uint32_t idPatchAgentCentroid = fooZone.getPatchAgentCentroid();
-				PatchAgent* pAgent = _env->getPatchAgent(idPatchAgentCentroid);
-				
-				// caso lambda constante
-				//double lambda = global::params.buildings.rateEvacuation;
-				//pAgent->updateResponseTimeAgentsInBuilding(lambda);
-
-				// caso lambda consultado al oraculo
-				pAgent->updateResponseTimeAgentsInBuilding();
-				
+			if(time_mode != RAYLEIGHT){
+				for(auto &fooZone : _env->getBuildingZones()) {
+					uint32_t idPatchAgentCentroid = fooZone.getPatchAgentCentroid();
+					PatchAgent* pAgent = _env->getPatchAgent(idPatchAgentCentroid);
+					
+					if(time_mode == RATE_CONST){
+						// caso lambda constante
+						double lambda = global::params.buildings.rateEvacuation;
+						pAgent->updateResponseTimeAgentsInBuilding(lambda);
+					}
+					else if(time_mode == RATE_ORACLE){
+						// caso lambda consultado al oraculo
+						pAgent->updateResponseTimeAgentsInBuilding();
+					}
+				}
 			}
+
 		}
 		
 		if(_heatMapOut && ((global::currTimeSim % _heatMapInterval) == 0)){

@@ -39,6 +39,16 @@ services:
     networks:
       - back_net
       
+  oraculo:
+    image: ssstefany/casandra:version02
+    hostname: oraculo
+    container_name: oraculo
+    command: ["predict"]
+    depends_on:
+      - simulator
+    networks:
+      - back_net
+      
 networks:
   back_net:
       
